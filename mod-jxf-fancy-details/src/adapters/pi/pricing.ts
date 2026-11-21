@@ -1,4 +1,4 @@
-import type { Cost } from '../../core/cost.ts'
+import { roundUsd, type Cost } from '../../core/cost.ts'
 import type { Pricer } from '../../core/ledger.ts'
 import type { TokenUsage } from '../../core/usage.ts'
 import { canonicalModel, hasKnownRates, priceWithRates, type Rates } from '../../strategies/usage/pricing.ts'
@@ -25,7 +25,7 @@ export function reportedCost(usage: PiMessageUsage | undefined): Cost | undefine
   }
 
   if (usage?.cost?.totalFromProvider === true || total > 0) {
-    return { usd: total, isLowerBound: false }
+    return { usd: roundUsd(total), isLowerBound: false }
   }
 
   return undefined

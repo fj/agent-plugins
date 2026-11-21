@@ -31,6 +31,23 @@ test('default pricing charges each token class at its public rate', () => {
   assert.ok(Math.abs(cost.usd - (4 + 5 + 0.2 + 20)) < 1e-9)
 })
 
+test('priceWithRates rounds calculated cost to six decimal places', () => {
+  const rates = { input: 0.25, output: 0, cacheRead: 0, cacheWrite: 0 }
+
+  assert.deepEqual(priceWithRates(rates, { input: 1, cacheWrite: 0, cacheRead: 0, output: 0 }), {
+    usd: 0,
+    isLowerBound: false,
+  })
+  assert.deepEqual(priceWithRates(rates, { input: 3, cacheWrite: 0, cacheRead: 0, output: 0 }), {
+    usd: 0.000001,
+    isLowerBound: false,
+  })
+  assert.deepEqual(priceWithRates(rates, { input: 493_827, cacheWrite: 0, cacheRead: 0, output: 0 }), {
+    usd: 0.123457,
+    isLowerBound: false,
+  })
+})
+
 test('default pricing marks an unknown model as a lower bound', () => {
   const cost = defaultUsageStrategy.price('gpt-9', { input: MTOK, cacheWrite: 0, cacheRead: 0, output: 0 })
 
@@ -61,7 +78,7 @@ test('default totals split input into new and cached input only when asked', () 
 test('default cost line marks lower bounds with +', () => {
   const line = defaultUsageStrategy.stepCost({ usd: 0.06, isLowerBound: true }, { usd: 1.234, isLowerBound: true })
 
-  assert.equal(lineText(line), 'Δ$0.06+ / Σ$1.23+')
+  assert.equal(lineText(line), 'Δ$0.060+ / Σ$1.234+')
 })
 
 test('unknown strategy names fall back to the defaults', () => {

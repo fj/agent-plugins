@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { dayDir, isCountedSessionFile, parseTotals, sessionFile, type DailyStore } from '../../core/daily.ts'
+import { dayDir, isCountedSessionFile, parseTotals, serializeTotals, sessionFile, type DailyStore } from '../../core/daily.ts'
 import type { Totals } from '../../core/totals.ts'
 
 async function listNames(dir: string): Promise<string[]> {
@@ -27,7 +27,7 @@ export function fsDailyStore(home: string): DailyStore {
       const staging = `${path}.${process.pid}.tmp`
 
       await mkdir(dayDir(home, day), { recursive: true })
-      await writeFile(staging, JSON.stringify(totals))
+      await writeFile(staging, serializeTotals(totals))
       await rename(staging, path)
     },
 

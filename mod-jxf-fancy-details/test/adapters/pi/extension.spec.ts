@@ -146,7 +146,7 @@ test('the message prefix fills in tokens and cost when the step ends, and tools 
   assert.ok(s.pi.render(step, WIDTH)?.[1]?.startsWith(` ${streamingTimer} `))
 
   await s.emit('message_end', { message: { role: 'assistant', model: 'claude-opus-5-5', usage: USAGE } })
-  assert.match(s.shown(step), /\{turn 1\.1: ↑ \(Δ15\.4k \+ ⟲61\.1k\) \/ Σ76\.5k · ↓ Δ3\.2k \/ Σ3\.2k\} \{Δ\$0\.\d\d \/ Σ\$0\.\d\d\}$/)
+  assert.match(s.shown(step), /\{turn 1\.1: ↑ \(Δ15\.4k \+ ⟲61\.1k\) \/ Σ76\.5k · ↓ Δ3\.2k \/ Σ3\.2k\} \{Δ\$0\.\d{3} \/ Σ\$0\.\d{3}\}$/)
   assert.ok(!s.pi.render(step, WIDTH)?.[1]?.startsWith(` ${streamingTimer}`))
 
   const row = new FakeToolRow('call-1') as ToolRow
@@ -214,8 +214,8 @@ test('the footer shows model, path, session, quota and today across sessions, ri
   assert.deepEqual(rest, [])
   assert.ok([head, session, today, quota].every(line => [...line!].length === WIDTH))
   assert.match(head!, /^lens ok +anthropic\/claude-opus-5-5 · ~\/src\/projects\/demo · \ue0a0 main$/)
-  assert.match(session!, /^ +session \$0\.00 ↑\(Δ0 \+ ⟲ 0\)\/0 ↓0$/)
-  assert.match(today!, /^ +today \$10\.00 ↑\(Δ0 \+ ⟲ 0\)\/0 ↓0$/)
+  assert.match(session!, /^ +session \$0\.000 ↑\(Δ0 \+ ⟲ 0\)\/0 ↓0$/)
+  assert.match(today!, /^ +today \$10\.000 ↑\(Δ0 \+ ⟲ 0\)\/0 ↓0$/)
   assert.match(quota!, /^ +5h ▕.*▏ 42%$/)
 })
 test('the footer head leaves out the branch outside a git repository', async () => {
@@ -512,7 +512,7 @@ test('the footer follows the config for one totals line, cached input and the co
   const [, totals, meters, ...rest] = s.footerLines()!
 
   assert.deepEqual(rest, [])
-  assert.match(totals!, /^ +session \$0\.00 ↑0 ↓0  today \$0\.00 ↑0 ↓0$/)
+  assert.match(totals!, /^ +session \$0\.000 ↑0 ↓0  today \$0\.000 ↑0 ↓0$/)
   assert.match(meters!, /^ +5h ▕.*▏ 42%  ctx ▕██ +▏ 50\.0k \/ 200\.0k$/)
 })
 
@@ -554,7 +554,7 @@ test('a resumed session rebuilds prefixes from its records', async () => {
   assert.match(s.shown(branch[2]!), /^\n \{2026-10-03 04:20:38 Δ 3\.0s\} \{turn 1\.1: ↑ \(Δ15\.4k/)
   assert.equal(s.pi.renders(branch[3]!), false)
   assert.equal(s.pi.renders(branch[4]!), false)
-  assert.match(s.footerLines()![1]!, /session 5\.0s · \$0\.\d\d /)
+  assert.match(s.footerLines()![1]!, /session 5\.0s · \$0\.\d{3} /)
 })
 
 test('print mode records usage but draws nothing and leaves tool rows alone', async () => {
@@ -866,9 +866,9 @@ test('Vertex model turns record host cost and show exact session and today total
 
   const lines = s.footerLines(footerData({}, null))!
 
-  assert.match(lines[1]!, /session \$0\.70 /)
-  assert.doesNotMatch(lines[1]!, /\$0\.70\+/)
-  assert.match(lines[2]!, /today \$0\.70 /)
+  assert.match(lines[1]!, /session \$0\.700 /)
+  assert.doesNotMatch(lines[1]!, /\$0\.700\+/)
+  assert.match(lines[2]!, /today \$0\.700 /)
   assert.deepEqual(s.writes.at(-1)?.totals.cost, { usd: 0.7, isLowerBound: false })
 })
 
@@ -893,6 +893,6 @@ test('replaying legacy Vertex records without stored cost prices them from model
 
   const lines = s.footerLines(footerData({}, null))!
 
-  assert.match(lines[1]!, /session 5\.0s · \$0\.70 /)
-  assert.match(lines[2]!, /today 5\.0s · \$0\.70 /)
+  assert.match(lines[1]!, /session 5\.0s · \$0\.700 /)
+  assert.match(lines[2]!, /today 5\.0s · \$0\.700 /)
 })

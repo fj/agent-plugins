@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { addCost, roundCost, roundUsd } from '../src/core/cost.ts'
 import { localDayKey } from '../src/core/daily.ts'
 import { applyRecord, EMPTY_JOURNAL, foldJournal, isJournalRecord, type JournalRecord } from '../src/core/journal.ts'
 import { ZERO_TOTALS } from '../src/core/totals.ts'
@@ -159,6 +160,31 @@ test('recorded step and subagent costs override unknown model lower bounds', () 
   assert.deepEqual(journal.ledger.steps.s?.cost, stepCost)
   assert.deepEqual(journal.ledger.totals.cost, { usd: 0.6, isLowerBound: false })
   assert.deepEqual(journal.days[localDayKey(T0)]?.cost, { usd: 0.6, isLowerBound: false })
+})
+
+test('recorded costs round to six decimal places across steps, totals, and days', () => {
+  assert.equal(roundUsd(0.1234564), 0.123456)
+  assert.equal(roundUsd(0.1234565), 0.123457)
+  assert.equal(Object.is(roundUsd(-0), 0), true)
+  assert.deepEqual(roundCost({ usd: 0.1234567, isLowerBound: true }), { usd: 0.123457, isLowerBound: true })
+  assert.deepEqual(addCost({ usd: 0.1, isLowerBound: false }, { usd: 0.2, isLowerBound: false }), {
+    usd: 0.3,
+    isLowerBound: false,
+  })
+
+  const journal = foldJournal(
+    [
+      { kind: 'prompt', id: 'p', at: T0 },
+      { kind: 'step', id: 's', at: T0, model: 'tsdev-jxf-vertex/gemini-4-carbon' },
+      { kind: 'stepEnd', id: 's', at: T0 + 100, usage: USAGE, cost: { usd: 0.1000004, isLowerBound: false } },
+      { kind: 'agentStep', at: T0 + 200, model: 'tsdev-jxf-vertex/gemini-4-carbon', usage: USAGE, cost: { usd: 0.2000006, isLowerBound: false } },
+    ],
+    price,
+  )
+
+  assert.deepEqual(journal.ledger.steps.s?.cost, { usd: 0.1, isLowerBound: false })
+  assert.deepEqual(journal.ledger.totals.cost, { usd: 0.300001, isLowerBound: false })
+  assert.deepEqual(journal.days[localDayKey(T0)]?.cost, { usd: 0.300001, isLowerBound: false })
 })
 
 test('only well-formed records are recognized', () => {

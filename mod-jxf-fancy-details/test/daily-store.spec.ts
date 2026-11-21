@@ -120,6 +120,17 @@ for (const [host, open] of Object.entries(HARNESSES)) {
       assert.deepEqual(await store.readAll('1999-01-01'), [])
     }),
   )
+
+  test(
+    `${host} store: writing rounds recorded cost to six decimal places`,
+    withStore(async ({ store }) => {
+      await store.write(DAY, 'pi-a', { ...ZERO_TOTALS, cost: { usd: 0.123456789, isLowerBound: false } })
+
+      const [saved] = await store.readAll(DAY)
+
+      assert.deepEqual(saved?.cost, { usd: 0.123457, isLowerBound: false })
+    }),
+  )
 }
 
 test('the pi store leaves only session files behind', async () => {

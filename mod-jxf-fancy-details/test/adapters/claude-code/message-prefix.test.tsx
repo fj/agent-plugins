@@ -64,7 +64,7 @@ test('the first row of a reply gets a prefix that fills in when usage arrives', 
     const text = shownText(await ui.drawn())
     expect(text).toContain('{2026-10-03 04:20:37 Δ 3.0s}')
     expect(text).toContain('{turn 1.1: ↑ (Δ1.2k + ⟲5.0k) / Σ6.2k · ↓ Δ300 / Σ300}')
-    expect(text).toMatch(/\{Δ\$0\.\d\d \/ Σ\$0\.\d\d\}/)
+    expect(text).toMatch(/\{Δ\$0\.\d{3} \/ Σ\$0\.\d{3}\}/)
   }
 })
 
@@ -228,7 +228,7 @@ test('a model without public pricing shows a lower bound', async ($, on) => {
   }
 
   const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'AssistantMessage', props: ROW })
-  expect(shownText(await ui.drawn())).toContain('{Δ$0.00+ / Σ$0.00+}')
+  expect(shownText(await ui.drawn())).toContain('{Δ$0.000+ / Σ$0.000+}')
 })
 
 async function subagentStep($: Engine): Promise<void> {

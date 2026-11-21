@@ -5,7 +5,7 @@ const SECONDS_PER_MINUTE = 60
 const SECONDS_PER_HOUR = 3600
 const THOUSAND = 1000
 const MILLION = 1_000_000
-const CENTS_DIGITS = 2
+const USD_DISPLAY_DIGITS = 3
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0')
 
@@ -39,7 +39,7 @@ export function formatTokens(n: number): string {
 }
 
 export function formatUsd(cost: Cost): string {
-  return `$${cost.usd.toFixed(CENTS_DIGITS)}${cost.isLowerBound ? '+' : ''}`
+  return `$${cost.usd.toFixed(USD_DISPLAY_DIGITS)}${cost.isLowerBound ? '+' : ''}`
 }
 
 const withoutTrailingSlash = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path)

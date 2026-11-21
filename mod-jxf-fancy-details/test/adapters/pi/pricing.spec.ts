@@ -38,6 +38,10 @@ test('reportedCost accepts positive catalog totals and zero provider-billed tota
     usd: 0.1436,
     isLowerBound: false,
   })
+  assert.deepEqual(reportedCost({ cost: { total: 0.123456789, totalFromProvider: false } }), {
+    usd: 0.123457,
+    isLowerBound: false,
+  })
   assert.deepEqual(reportedCost({ cost: { total: 0, totalFromProvider: true } }), {
     usd: 0,
     isLowerBound: false,

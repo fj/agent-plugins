@@ -39,7 +39,8 @@ test('tokens and dollars use compact units', () => {
   assert.equal(formatTokens(999), '999')
   assert.equal(formatTokens(15_400), '15.4k')
   assert.equal(formatTokens(1_250_000), '1.3M')
-  assert.equal(formatUsd({ usd: 12.345, isLowerBound: false }), '$12.35')
+  assert.equal(formatUsd({ usd: 0.123456, isLowerBound: false }), '$0.123')
+  assert.equal(formatUsd({ usd: 12.3456, isLowerBound: false }), '$12.346')
 })
 
 test('a model label joins its nonempty parts with slashes', () => {
@@ -112,7 +113,7 @@ test('the message prefix shows timing, turn, tokens and cost', () => {
 
   assert.equal(
     lineText(messagePrefix({ mark, step, now: T0, usage: defaultUsageStrategy, display: CACHED })),
-    '{2026-10-03 04:20:37 Δ 4.1s} {turn 3.2: ↑ (Δ15.4k + ⟲61.1k) / Σ91.8k · ↓ Δ3.2k / Σ12.0k} {Δ$0.06 / Σ$12.34}',
+    '{2026-10-03 04:20:37 Δ 4.1s} {turn 3.2: ↑ (Δ15.4k + ⟲61.1k) / Σ91.8k · ↓ Δ3.2k / Σ12.0k} {Δ$0.060 / Σ$12.340}',
   )
 })
 
@@ -163,8 +164,8 @@ const FOOTER_INPUT = {
 test('the footer puts model and path, session, and today on their own lines', () => {
   assert.deepEqual(footer(FOOTER_INPUT).map(lineText), [
     'claude-opus-5-5 · ~/src/…/mod-jxf-fancy-details',
-    'session 1m 05s · $12.34 ↑0 ↓0',
-    'today 1h 02m · $48.10+ ↑0 ↓0',
+    'session 1m 05s · $12.340 ↑0 ↓0',
+    'today 1h 02m · $48.100+ ↑0 ↓0',
   ])
 })
 
@@ -223,33 +224,33 @@ test('the footer splits total input into new and cached input when asked', () =>
   const session = { ...ZERO_TOTALS, usage: { input: 400, cacheWrite: 15_000, cacheRead: 61_100, output: 3_200 } }
   const lines = footer({ ...FOOTER_INPUT, session, display: CACHED })
 
-  assert.equal(lineText(lines[1]!), 'session $0.00 ↑(Δ15.4k + ⟲ 61.1k)/76.5k ↓3.2k')
+  assert.equal(lineText(lines[1]!), 'session $0.000 ↑(Δ15.4k + ⟲ 61.1k)/76.5k ↓3.2k')
 })
 
 test('the footer ends the session line with the remaining cache time', () => {
   const lines = footer({ ...FOOTER_INPUT, cacheRemainingMs: 27 * 60_000 })
 
-  assert.equal(lineText(lines[1]!), 'session 1m 05s · $12.34 ↑0 ↓0 ⌛27m 00s')
+  assert.equal(lineText(lines[1]!), 'session 1m 05s · $12.340 ↑0 ↓0 ⌛27m 00s')
   assert.equal(lines[1]!.at(-1)?.role, 'cacheCountdown')
-  assert.equal(lineText(lines[2]!), 'today 1h 02m · $48.10+ ↑0 ↓0')
+  assert.equal(lineText(lines[2]!), 'today 1h 02m · $48.100+ ↑0 ↓0')
 })
 
 test('the footer keeps the cache time with the session when the totals share a line', () => {
   const layout = { ...FOOTER_INPUT.layout, isTotalsCombined: true }
   const [, totals] = footer({ ...FOOTER_INPUT, cacheRemainingMs: 27 * 60_000, layout })
 
-  assert.equal(lineText(totals!), 'session 1m 05s · $12.34 ↑0 ↓0 ⌛27m 00s  today 1h 02m · $48.10+ ↑0 ↓0')
+  assert.equal(lineText(totals!), 'session 1m 05s · $12.340 ↑0 ↓0 ⌛27m 00s  today 1h 02m · $48.100+ ↑0 ↓0')
 })
 
 test('counting down redraws only the cache time and mutes it at zero', () => {
   const [, session] = footer({ ...FOOTER_INPUT, cacheRemainingMs: 27 * 60_000 })
 
   assert.equal(hasCacheCountdown(session!), true)
-  assert.equal(lineText(countCacheDown(session!, 26 * 60_000 + 5000)), 'session 1m 05s · $12.34 ↑0 ↓0 ⌛26m 05s')
+  assert.equal(lineText(countCacheDown(session!, 26 * 60_000 + 5000)), 'session 1m 05s · $12.340 ↑0 ↓0 ⌛26m 05s')
 
   const expired = countCacheDown(session!, 0)
 
-  assert.equal(lineText(expired), 'session 1m 05s · $12.34 ↑0 ↓0 ⌛0s')
+  assert.equal(lineText(expired), 'session 1m 05s · $12.340 ↑0 ↓0 ⌛0s')
   assert.equal(expired.at(-1)?.role, 'muted')
   assert.equal(hasCacheCountdown(expired), false)
 })
@@ -257,20 +258,20 @@ test('counting down redraws only the cache time and mutes it at zero', () => {
 test('the footer mutes a cache that has expired', () => {
   const [, session] = footer({ ...FOOTER_INPUT, cacheRemainingMs: 0 })
 
-  assert.equal(lineText(session!), 'session 1m 05s · $12.34 ↑0 ↓0 ⌛0s')
+  assert.equal(lineText(session!), 'session 1m 05s · $12.340 ↑0 ↓0 ⌛0s')
   assert.equal(session!.at(-1)?.role, 'muted')
 })
 
 test('the footer leaves out a time that shows as zero', () => {
   const lines = footer({ ...FOOTER_INPUT, session: ZERO_TOTALS, today: { ...ZERO_TOTALS, activeMs: 99 } })
 
-  assert.deepEqual(lines.slice(1).map(lineText), ['session $0.00 ↑0 ↓0', 'today $0.00 ↑0 ↓0'])
+  assert.deepEqual(lines.slice(1).map(lineText), ['session $0.000 ↑0 ↓0', 'today $0.000 ↑0 ↓0'])
 })
 
 test('the footer keeps the smallest time that shows as nonzero', () => {
   const lines = footer({ ...FOOTER_INPUT, session: { ...ZERO_TOTALS, activeMs: 100 } })
 
-  assert.equal(lineText(lines[1]!), 'session 0.1s · $0.00 ↑0 ↓0')
+  assert.equal(lineText(lines[1]!), 'session 0.1s · $0.000 ↑0 ↓0')
 })
 
 
@@ -283,7 +284,7 @@ test('the footer adds subscription usage as a last line', () => {
 test('the footer can put session and today on one line', () => {
   const lines = footer({ ...FOOTER_INPUT, layout: { ...FOOTER_INPUT.layout, isTotalsCombined: true } })
 
-  assert.deepEqual(lines.slice(1).map(lineText), ['session 1m 05s · $12.34 ↑0 ↓0  today 1h 02m · $48.10+ ↑0 ↓0'])
+  assert.deepEqual(lines.slice(1).map(lineText), ['session 1m 05s · $12.340 ↑0 ↓0  today 1h 02m · $48.100+ ↑0 ↓0'])
 })
 
 test('the footer shows the context fill and window beside the subscription meters', () => {

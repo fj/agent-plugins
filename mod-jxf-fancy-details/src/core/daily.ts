@@ -1,3 +1,4 @@
+import { roundCost } from './cost.ts'
 import { addTotals, ZERO_TOTALS, type Totals } from './totals.ts'
 
 export type DayKey = string
@@ -39,6 +40,10 @@ export function isCountedSessionFile(name: string, exceptSessionKey?: string): b
 
 export function addToDay(days: SessionDays, day: DayKey, delta: Totals): SessionDays {
   return { ...days, [day]: addTotals(days[day] ?? ZERO_TOTALS, delta) }
+}
+
+export function serializeTotals(totals: Totals): string {
+  return JSON.stringify({ ...totals, cost: roundCost(totals.cost) })
 }
 
 export function parseTotals(text: string): Totals | null {

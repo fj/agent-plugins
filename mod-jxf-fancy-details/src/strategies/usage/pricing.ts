@@ -1,4 +1,4 @@
-import type { Cost } from '../../core/cost.ts'
+import { roundUsd, type Cost } from '../../core/cost.ts'
 import { totalInput, type TokenUsage } from '../../core/usage.ts'
 
 export type RateTier = {
@@ -91,5 +91,5 @@ export function priceWithRates(rates: Rates, usage: TokenUsage): Cost {
       usage.output * tier.output) /
     TOKENS_PER_MTOK
 
-  return { usd, isLowerBound: false }
+  return { usd: roundUsd(usd), isLowerBound: false }
 }

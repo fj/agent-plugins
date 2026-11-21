@@ -1,4 +1,4 @@
-import { dayDir, isCountedSessionFile, parseTotals, sessionFile, type DailyStore, type DayKey } from '../../core/daily.ts'
+import { dayDir, isCountedSessionFile, parseTotals, serializeTotals, sessionFile, type DailyStore, type DayKey } from '../../core/daily.ts'
 import type { Totals } from '../../core/totals.ts'
 
 const SESSION_KEY_PREFIX = 'claude-code-'
@@ -18,7 +18,7 @@ export function sessionKeyFor(sessionId: string): string {
 export function fileDailyStore(files: Files, home: string): DailyStore {
   return {
     async write(day: DayKey, key: string, totals: Totals) {
-      await files.write(sessionFile(home, day, key), JSON.stringify(totals))
+      await files.write(sessionFile(home, day, key), serializeTotals(totals))
     },
     async readAll(day: DayKey, exceptSessionKey?: string) {
       const dir = dayDir(home, day)

@@ -52,8 +52,8 @@ test('the footer shows model and path, session, and today on separate lines besi
     expect(shownText(drawn)).toStartWith('focus  ')
     expect(shownRows(drawn)).toEqual([
       `${MODEL_LABEL} · ~/src/projects/fancy`,
-      'session $0.00 ↑(Δ0 + ⟲ 0)/0 ↓0',
-      'today 1m 00s · $1.25 ↑(Δ1.0k + ⟲ 0)/1.0k ↓1.0k',
+      'session $0.000 ↑(Δ0 + ⟲ 0)/0 ↓0',
+      'today 1m 00s · $1.250 ↑(Δ1.0k + ⟲ 0)/1.0k ↓1.0k',
       'ctx ▕        ▏ 0 / 200.0k',
     ])
     await ui.unmount()
@@ -72,8 +72,8 @@ test('the footer shows model and path, session, and today on separate lines besi
   const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'SessionMode', props: { modes: [] } })
   const text = (await liveRows(ui)).join('')
   expect(text).toStartWith(MODEL_LABEL)
-  expect(text).toContain('session 4.0s · $0.01 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
-  expect(text).toContain('today 1m 04s · $1.26 ↑(Δ2.2k + ⟲ 5.0k)/7.2k ↓1.3k')
+  expect(text).toContain('session 4.0s · $0.012 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
+  expect(text).toContain('today 1m 04s · $1.262 ↑(Δ2.2k + ⟲ 5.0k)/7.2k ↓1.3k')
 })
 
 test('the context meter fills from the last step until the engine measures the context', async ($, on) => {
@@ -147,12 +147,12 @@ async function footerText($: Engine): Promise<string> {
 test('today picks up other sessions on the next poll', async ($, on) => {
   const w = world(on)
   await start($)
-  expect(await footerText($)).toContain('today $0.00')
+  expect(await footerText($)).toContain('today $0.000')
 
   w.files.set(`${TODAY_DIR}/pi-late.json`, JSON.stringify(PI_SESSION))
   await w.clock.advance(POLL_MS)
 
-  expect(await footerText($)).toContain('today 1m 00s · $1.25')
+  expect(await footerText($)).toContain('today 1m 00s · $1.250')
 })
 
 test("today shows nothing once yesterday's totals are stale", async ($, on) => {
@@ -160,11 +160,11 @@ test("today shows nothing once yesterday's totals are stale", async ($, on) => {
   await submit($, 'go')
   await w.clock.advance(TURN_MS)
   await $.turn.complete({ turnId: 'turn-1', answer: 'done', durationMs: TURN_MS, isAborted: false, reason: 'answer' })
-  expect(await footerText($)).toContain('today 1m 04s · $1.25')
+  expect(await footerText($)).toContain('today 1m 04s · $1.250')
 
   await w.clock.advance(DAY_MS)
 
-  expect(await footerText($)).toContain('today $0.00')
+  expect(await footerText($)).toContain('today $0.000')
 })
 
 test('today skips files that are not session totals', async ($, on) => {
@@ -178,14 +178,14 @@ test('today skips files that are not session totals', async ($, on) => {
   })
   await start($)
 
-  expect(await footerText($)).toContain('today 1m 00s · $1.25')
+  expect(await footerText($)).toContain('today 1m 00s · $1.250')
 })
 
 test('a missing day folder starts today at zero', async ($, on) => {
   world(on)
   await start($)
 
-  expect(await footerText($)).toContain('today $0.00')
+  expect(await footerText($)).toContain('today $0.000')
 })
 
 test('subagent steps add their tokens and cost to the session and today', async ($, on) => {
@@ -198,8 +198,8 @@ test('subagent steps add their tokens and cost to the session and today', async 
   }
 
   const text = await footerText($)
-  expect(text).toContain('session $0.01 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
-  expect(text).toContain('today 1m 00s · $1.26 ↑(Δ2.2k + ⟲ 5.0k)/7.2k ↓1.3k')
+  expect(text).toContain('session $0.012 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
+  expect(text).toContain('today 1m 00s · $1.262 ↑(Δ2.2k + ⟲ 5.0k)/7.2k ↓1.3k')
   const own = JSON.parse(w.files.get(`${TODAY_DIR}/claude-code-${SESSION_ID}.json`) ?? '{}')
   expect(own.usage.output).toBe(300)
 })
@@ -212,7 +212,7 @@ test('a subagent step without usage adds nothing', async ($, on) => {
     void _chunk
   }
 
-  expect(await footerText($)).toContain('session $0.00 ↑(Δ0 + ⟲ 0)/0 ↓0')
+  expect(await footerText($)).toContain('session $0.000 ↑(Δ0 + ⟲ 0)/0 ↓0')
   expect(w.files.has(`${TODAY_DIR}/claude-code-${SESSION_ID}.json`)).toBe(false)
 })
 
@@ -229,7 +229,7 @@ test('subagent turns add no active time to the session', async ($, on) => {
     agentId: 'agent-1',
   })
 
-  expect(await footerText($)).toContain('session $0.00 ↑(Δ0 + ⟲ 0)/0 ↓0')
+  expect(await footerText($)).toContain('session $0.000 ↑(Δ0 + ⟲ 0)/0 ↓0')
   expect(w.files.has(`${TODAY_DIR}/claude-code-${SESSION_ID}.json`)).toBe(false)
 })
 
@@ -264,8 +264,8 @@ test('a failed day-file write leaves the turn and the footer intact', async ($, 
 
   expect(w.files.has(`${TODAY_DIR}/claude-code-${SESSION_ID}.json`)).toBe(false)
   const text = await footerText($)
-  expect(text).toContain('session 4.0s · $0.01 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
-  expect(text).toContain('today 1m 04s · $1.26 ↑(Δ2.2k + ⟲ 5.0k)/7.2k ↓1.3k')
+  expect(text).toContain('session 4.0s · $0.012 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
+  expect(text).toContain('today 1m 04s · $1.262 ↑(Δ2.2k + ⟲ 5.0k)/7.2k ↓1.3k')
 })
 
 const BEFORE_MIDNIGHT = new Date(2026, 9, 3, 23, 59, 58).getTime()
@@ -287,8 +287,8 @@ test('a turn across midnight splits its totals between the two day files', async
   expect([today.usage.output, today.activeMs]).toEqual([0, TURN_MS])
 
   const text = await footerText($)
-  expect(text).toContain('session 4.0s · $0.01 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
-  expect(text).toContain('today 4.0s · $0.00 ↑(Δ0 + ⟲ 0)/0 ↓0')
+  expect(text).toContain('session 4.0s · $0.012 ↑(Δ1.2k + ⟲ 5.0k)/6.2k ↓300')
+  expect(text).toContain('today 4.0s · $0.000 ↑(Δ0 + ⟲ 0)/0 ↓0')
 })
 
 test('the footer fills the context meter once the session measures it', async ($, on) => {
@@ -308,7 +308,7 @@ test(
     await measure($, [FIVE_HOUR])
 
     const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'SessionMode', props: { modes: [] } })
-    expect(shownRows(await ui.drawn())).toEqual([`${MODEL_LABEL} · ~/src/projects/fancy`, 'session $0.00 ↑0 ↓0  today $0.00 ↑0 ↓0'])
+    expect(shownRows(await ui.drawn())).toEqual([`${MODEL_LABEL} · ~/src/projects/fancy`, 'session $0.000 ↑0 ↓0  today $0.000 ↑0 ↓0'])
   },
 )
 

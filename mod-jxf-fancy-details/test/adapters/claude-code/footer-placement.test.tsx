@@ -15,7 +15,7 @@ const BAND = {
   view: {},
 }
 const HEAD = `${MODEL_LABEL} · ~/src/projects/fancy`
-const TOTALS = ['session $0.00 ↑0 ↓0', 'today $0.00 ↑0 ↓0']
+const TOTALS = ['session $0.000 ↑0 ↓0', 'today $0.000 ↑0 ↓0']
 const METERS = 'ctx ▕        ▏ 0 / 200.0k'
 
 async function start($: Engine): Promise<void> {

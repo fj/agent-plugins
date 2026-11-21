@@ -1,7 +1,6 @@
-import type { Cost } from './cost.ts'
+import { roundCost, ZERO_COST, type Cost } from './cost.ts'
 import { addTotals, ZERO_TOTALS, type Totals } from './totals.ts'
 import type { TokenUsage } from './usage.ts'
-import { ZERO_COST } from './cost.ts'
 import { totalInput, ZERO_USAGE } from './usage.ts'
 
 export type Pricer = (model: string, usage: TokenUsage) => Cost
@@ -108,7 +107,7 @@ export function completeStep(
     return state
   }
 
-  const cost = reportedCost ?? price(step.model, usage)
+  const cost = roundCost(reportedCost ?? price(step.model, usage))
   const totals = addTotals(state.totals, { usage, cost, activeMs: 0 })
   const done: Step = { ...step, endedAt: at, usage, cost, totals }
   const next = { ...state, totals, steps: { ...state.steps, [id]: done } }
@@ -146,7 +145,7 @@ export function addAgentStep(
   price: Pricer,
   reportedCost?: Cost,
 ): { state: LedgerState; delta: Totals } {
-  const delta: Totals = { usage, cost: reportedCost ?? price(model, usage), activeMs: 0 }
+  const delta: Totals = { usage, cost: roundCost(reportedCost ?? price(model, usage)), activeMs: 0 }
 
   return { state: { ...state, totals: addTotals(state.totals, delta) }, delta }
 }
