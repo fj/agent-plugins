@@ -16,14 +16,14 @@ const CATALOGS: Record<Catalog, CatalogModel[]> = {
       compat: { supportsStrictTools: true, supportsMidConvoEffort: true, forceAdaptiveThinking: true },
     },
   ],
-  "azure-openai-responses": [
-    { id: "gpt-4", name: "GPT-4", provider: "azure-openai-responses", contextWindow: 8_192 },
-    { id: "gpt-5.1", name: "GPT-5.1", provider: "azure-openai-responses", contextWindow: 400_000 },
-    { id: "gpt-5.2", name: "GPT-5.2", provider: "azure-openai-responses", contextWindow: 500_000 },
+  azure: [
+    { id: "gpt-4", name: "GPT-4", provider: "azure", contextWindow: 8_192 },
+    { id: "gpt-5.1", name: "GPT-5.1", provider: "azure", contextWindow: 400_000 },
+    { id: "gpt-5.2", name: "GPT-5.2", provider: "azure", contextWindow: 500_000 },
     {
       id: "gpt-5.4",
       name: "GPT-5.4",
-      provider: "azure-openai-responses",
+      provider: "azure",
       contextWindow: 1_050_000,
       compat: { supportsOpenAIGrammarTools: true },
     },
