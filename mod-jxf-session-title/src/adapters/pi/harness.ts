@@ -1,7 +1,7 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
 
 import type { TitleConfig } from '../../config/config.ts'
-import { modelLabel, resolveModelSpec } from '../../core/model.ts'
+import { selectModel } from '../../core/select.ts'
 import { sidecarStore, type Files } from '../../core/sidecar.ts'
 import { WARNING_PREFIX, type ModelChoice, type TitleHarness } from '../../core/titler.ts'
 import { progressWidget, titleWidget, type TextFit } from './widget.ts'
@@ -35,15 +35,8 @@ function userPrompts(entries: readonly Entry[]): string[] {
     .filter(text => text.trim() !== '')
 }
 
-function chooseModel(ctx: ExtensionContext, spec: string): ModelChoice {
-  const model = resolveModelSpec(spec, ctx.model?.provider)
-  const found = model && ctx.modelRegistry.find(model.provider, model.id)
-
-  if (model === undefined || found === undefined || !ctx.modelRegistry.hasConfiguredAuth(found)) {
-    return { isAvailable: false, reason: `model ${model === undefined ? spec : modelLabel(model)} is not available` }
-  }
-
-  return { isAvailable: true, model }
+function chooseModel(ctx: ExtensionContext, specs: readonly string[]): ModelChoice {
+  return selectModel(specs, ctx.modelRegistry.getAvailable(), ctx.model)
 }
 
 export function piHarness(pi: ExtensionAPI, ctx: ExtensionContext, env: PiHarnessEnv): TitleHarness {
@@ -55,7 +48,7 @@ export function piHarness(pi: ExtensionAPI, ctx: ExtensionContext, env: PiHarnes
     session: ctx.sessionManager.getSessionId(),
     store: sessionFile === undefined ? undefined : sidecarStore(files, sessionFile),
     now: async () => now(),
-    model: async () => chooseModel(ctx, config.model),
+    model: async () => chooseModel(ctx, config.models),
     async complete(model, request) {
       const found = ctx.modelRegistry.find(model.provider, model.id)!
       const reply = await ctx.modelRegistry.complete(

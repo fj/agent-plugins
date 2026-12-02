@@ -118,14 +118,43 @@ test('a custom message run is not titled', async () => {
 })
 
 test('the model and provider come from the config', async () => {
-  const s = await setup({ config: { model: 'anthropic/claude-haiku-4-5' }, models: ['anthropic/claude-haiku-4-5'] })
+  const s = await setup({ config: { models: ['anthropic/claude-haiku-4-5'] }, models: ['anthropic/claude-haiku-4-5'] })
   await s.pi.emit('before_agent_start', firstPrompt(), s.ctx)
 
   assert.equal(s.calls[0]?.model, 'anthropic/claude-haiku-4-5')
 })
 
-test('a model the provider lacks warns and names nothing', async () => {
-  const s = await setup({ provider: 'openai' })
+test('auto picks a fast-tier model from another provider when the current provider has none', async () => {
+  const s = await setup({
+    provider: 'openai',
+    modelId: 'gpt-5.4',
+    models: [
+      { provider: 'openai', id: 'gpt-5.4', cost: { input: 2.5, output: 15 } },
+      { provider: 'google-vertex', id: 'gemini-2.5-flash-lite', cost: { input: 0.1, output: 0.4 } },
+      { provider: 'anthropic', id: 'claude-haiku-4-5', cost: { input: 1, output: 5 } },
+    ],
+  })
+  await s.pi.emit('before_agent_start', firstPrompt(), s.ctx)
+
+  assert.equal(s.calls[0]?.model, 'google-vertex/gemini-2.5-flash-lite')
+})
+
+test('an ordered fallback list picks the first matching model from config', async () => {
+  const s = await setup({
+    provider: 'openai',
+    config: { models: ['claude-haiku-*', 'gemini-*-flash-lite'] },
+    models: [
+      { provider: 'openai', id: 'gpt-5.4', cost: { input: 2.5, output: 15 } },
+      { provider: 'google-vertex', id: 'gemini-2.5-flash-lite', cost: { input: 0.1, output: 0.4 } },
+    ],
+  })
+  await s.pi.emit('before_agent_start', firstPrompt(), s.ctx)
+
+  assert.equal(s.calls[0]?.model, 'google-vertex/gemini-2.5-flash-lite')
+})
+
+test('a configured model the provider lacks warns and names nothing', async () => {
+  const s = await setup({ provider: 'openai', config: { models: ['claude-haiku-5-5'] } })
   await s.pi.emit('before_agent_start', firstPrompt(), s.ctx)
 
   assert.deepEqual(s.notices, ['session-title: model openai/claude-haiku-5-5 is not available'])

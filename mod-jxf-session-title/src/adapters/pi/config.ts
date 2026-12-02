@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 
 import { parseConfigText, type TitleConfig } from '../../config/config.ts'
+import { AUTO_MODEL } from '../../core/select.ts'
 
 export const CONFIG_FILE = 'mod-jxf-session-title.json'
 
-export const DEFAULT_MODEL = 'claude-haiku-5-5'
+export const DEFAULT_MODEL = AUTO_MODEL
 
 export function readConfig(path: string): TitleConfig {
   try {

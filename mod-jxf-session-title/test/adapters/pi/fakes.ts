@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
 
+import type { ModelCandidate } from '../../../src/core/select.ts'
 import type { Files } from '../../../src/core/sidecar.ts'
 
 type Handler = (event: object, ctx: ExtensionContext) => unknown
@@ -99,7 +100,8 @@ export type FakeReply = { text?: string; stopReason?: string; errorMessage?: str
 
 export type CtxOptions = {
   provider?: string
-  models?: string[]
+  modelId?: string
+  models?: (string | ModelCandidate)[]
   reply?: FakeReply | (() => Promise<FakeReply>)
   hasUI?: boolean
   sessionFile?: string
@@ -113,20 +115,31 @@ function untilAborted(signal: AbortSignal | undefined): Promise<FakeReply> {
   return new Promise(resolve => signal?.addEventListener('abort', () => resolve({ stopReason: 'aborted' })))
 }
 
+function toCandidate(entry: string | ModelCandidate): ModelCandidate {
+  if (typeof entry !== 'string') {
+    return entry
+  }
+
+  const slash = entry.indexOf('/')
+
+  return { provider: entry.slice(0, slash), id: entry.slice(slash + 1) }
+}
+
 export function fakeCtx(options: CtxOptions = {}) {
   const widgets: (Factory | undefined)[] = []
   const notices: string[] = []
   const calls: Call[] = []
-  const models = new Set(options.models ?? ['claude-bridge/claude-haiku-5-5'])
+  const available = (options.models ?? ['claude-bridge/claude-haiku-5-5']).map(toCandidate)
   let isStale = false
   const live = staleGuard(() => isStale)
   const ctx = {
     get hasUI() {
       return live(() => options.hasUI ?? true)()
     },
-    model: { provider: options.provider ?? 'claude-bridge', id: 'claude-opus-5-5' },
+    model: { provider: options.provider ?? 'claude-bridge', id: options.modelId ?? 'claude-opus-5-5' },
     modelRegistry: {
-      find: live((provider: string, id: string) => (models.has(`${provider}/${id}`) ? { provider, id } : undefined)),
+      getAvailable: live(() => [...available]),
+      find: live((provider: string, id: string) => available.find(model => model.provider === provider && model.id === id)),
       hasConfiguredAuth: live(() => true),
       async complete(model: { provider: string; id: string }, context: { systemPrompt: string; messages: { content: { text: string }[] }[] }, callOptions: Call['options']) {
         calls.push({ model: `${model.provider}/${model.id}`, systemPrompt: context.systemPrompt, prompt: context.messages[0]!.content[0]!.text, options: callOptions })

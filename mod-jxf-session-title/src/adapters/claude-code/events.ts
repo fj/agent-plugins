@@ -47,15 +47,22 @@ async function providerFlags($: EngineInterface): Promise<ProviderFlags> {
   }
 }
 
-async function chooseModel($: EngineInterface, spec: string): Promise<ModelChoice> {
+async function chooseModel($: EngineInterface, specs: readonly string[]): Promise<ModelChoice> {
   const provider = currentProvider(await providerFlags($))
-  const model = resolveModelSpec(spec, provider)
 
-  if (model === undefined || model.provider !== provider) {
-    return { isAvailable: false, reason: `model ${model === undefined ? spec : modelLabel(model)} is not available on ${provider}` }
+  for (const spec of specs) {
+    const model = resolveModelSpec(spec, provider)
+
+    if (model !== undefined && model.provider === provider) {
+      return { isAvailable: true, model }
+    }
   }
 
-  return { isAvailable: true, model }
+  const [first = ''] = specs
+  const model = resolveModelSpec(first, provider)
+  const label = specs.length === 1 ? (model === undefined ? first : modelLabel(model)) : specs.join(', ')
+
+  return { isAvailable: false, reason: `model ${label} is not available on ${provider}` }
 }
 
 async function takeUnappliedTitle($: EngineInterface): Promise<string | undefined> {
@@ -70,7 +77,7 @@ function claudeHarness($: EngineInterface, config: TitleConfig, transcript: stri
     session: transcript,
     store: sidecarStore(engineFiles($), transcript),
     now: () => $.clock.now(),
-    model: () => chooseModel($, config.model),
+    model: () => chooseModel($, config.models),
     async complete(model, request) {
       const reply = await $.model.complete({
         model: model.id,
