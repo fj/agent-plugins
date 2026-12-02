@@ -23,7 +23,7 @@ The sidecar does not end in `.jsonl`, because both harnesses read every `.jsonl`
 
 | Option | Default | Meaning |
 |---|---|---|
-| `model` | pi: `claude-haiku-5-5`; Claude Code: `haiku` | The title model. A bare id uses the provider of the session. `provider/id` picks one in pi; in Claude Code the provider must be the one the session uses. |
+| `model` / `models` | pi: `auto`; Claude Code: `haiku` | The title model, or an ordered fallback list of specs. In pi, `auto` picks the cheapest fast-tier model (`haiku`, `flash-lite`, `flash`, `nano`, `mini`), preferring the session provider first, then the cheapest available model. Specs support `*` globs (`claude-haiku-*`, `anthropic/claude-haiku-*`, `*/gemini-*-flash-lite`); a bare exact id uses the session provider. In Claude Code, the provider must match the session provider. |
 | `autoTitle` | `true` | Name a session from its first prompt. |
 | `maxPromptChars` | `2000` | How much prompt text the title model reads. |
 | `maxTitleChars` | `60` | The longest title. |
