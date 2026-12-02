@@ -19,7 +19,7 @@ const ANTHROPIC_ROUTE: Route = {
 const OPENAI_ROUTE: Route = {
   api: "openai-responses",
   path: "/openai/v1",
-  catalog: "azure-openai-responses",
+  catalog: "azure",
   unsupportedCompat: [],
 };
 

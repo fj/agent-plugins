@@ -1,4 +1,4 @@
-export type Catalog = "anthropic" | "azure-openai-responses" | "google-vertex";
+export type Catalog = "anthropic" | "azure" | "google-vertex";
 
 export interface CatalogModel {
   id: string;

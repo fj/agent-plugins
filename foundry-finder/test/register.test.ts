@@ -14,7 +14,7 @@ const RESOURCE: FoundryResourceConfig = {
 
 const CATALOGS: Record<Catalog, CatalogModel[]> = {
   anthropic: [{ id: "claude-opus-5", name: "Claude Opus 5" }],
-  "azure-openai-responses": [{ id: "gpt-5.4", name: "GPT-5.4" }],
+  azure: [{ id: "gpt-5.4", name: "GPT-5.4" }],
 };
 
 function harness(overrides: Partial<RegisterDependencies> = {}) {
