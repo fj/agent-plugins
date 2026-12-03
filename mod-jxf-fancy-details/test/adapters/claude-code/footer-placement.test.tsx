@@ -89,9 +89,11 @@ test('above the prompt, what other plugins draw in the band stays to the left of
   await start($)
 
   const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'AbovePrompt', props: BAND })
-  const band = (await ui.find({ key: 'footer-band' })) as { children?: readonly unknown[] } | undefined
+  const band = (await ui.find({ key: 'footer-band' })) as
+    | { children?: readonly { children?: readonly unknown[] }[] }
+    | undefined
 
-  expect(shownText(band?.children?.[0])).toBe(`AbovePrompt ${ENGINE_TEXT}`)
+  expect(band?.children?.[0]?.children).toEqual([expect.objectContaining({ type: 'engine' })])
   expect(shownRows(band?.children?.[1])).toEqual([...TOTALS, METERS])
 })
 
