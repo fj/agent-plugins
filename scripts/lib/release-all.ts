@@ -1,11 +1,17 @@
 import type { Harness } from './harness.ts'
-import { releaseAll, type ReleaseContext } from './release.ts'
+import { releaseAll, type BatchResult, type ReleaseContext } from './release.ts'
 
-export async function reportReleaseAll(ctx: ReleaseContext, harness: Harness): Promise<boolean> {
-  const results = await releaseAll(ctx, harness)
-  ctx.log(results.length ? '\nSummary:' : `No plugins support ${harness}.`)
-  for (const result of results) {
-    ctx.log(`  ${result.plugin}: ${'error' in result ? `FAILED: ${result.error}` : `${result.outcome} ${result.version}`}`)
+export async function reportReleaseAll(ctx: ReleaseContext, harnesses: Harness | readonly Harness[]): Promise<boolean> {
+  const targets = Array.isArray(harnesses) ? harnesses : [harnesses]
+  const multi = targets.length > 1
+  const entries: Array<{ harness: Harness; result: BatchResult }> = []
+  for (const harness of targets) {
+    for (const result of await releaseAll(ctx, harness)) entries.push({ harness, result })
   }
-  return results.every((result) => !('error' in result))
+  ctx.log(entries.length ? '\nSummary:' : `No plugins support ${targets.join(', ')}.`)
+  for (const { harness, result } of entries) {
+    const label = multi ? `${result.plugin} (${harness})` : result.plugin
+    ctx.log(`  ${label}: ${'error' in result ? `FAILED: ${result.error}` : `${result.outcome} ${result.version}`}`)
+  }
+  return entries.every(({ result }) => !('error' in result))
 }

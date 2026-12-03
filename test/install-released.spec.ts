@@ -23,9 +23,13 @@ async function setup(t: TestContext, outputs: (dataDir: string) => Record<string
   gitIn(dir, ['clone', '--quiet', '--bare', seed, indexUrl])
   const dataDir = join(dir, 'data')
   const fake = fakeRunner(outputs(dataDir))
-  const install = (harnesses: Harness[]) =>
-    installReleased({ indexDir: join(dir, 'index'), indexUrl, owner: 'fj', dataDir, run: fake.run, log: () => {} }, harnesses)
-  return { fake, install, dataDir }
+  const logs: string[] = []
+  const install = (harnesses: Harness[], dryRun = false) =>
+    installReleased(
+      { indexDir: join(dir, 'index'), indexUrl, owner: 'fj', dataDir, run: fake.run, log: (line) => logs.push(line), dryRun },
+      harnesses,
+    )
+  return { fake, install, dataDir, logs }
 }
 
 test('Claude replaces a jxf marketplace with another source and swaps local plugins for released ones', async (t) => {
@@ -88,4 +92,29 @@ test('Pi removes local and other-ref installs, then installs the released tag', 
     'pi remove git:github.com/fj/jxf-agent-plugins-alpha-pi@v0.1.1',
     'pi install git:github.com/fj/jxf-agent-plugins-alpha-pi@v0.1.2',
   ])
+})
+
+test('dry run queries installed packages and logs changes without modifying Claude or Pi', async (t) => {
+  const { fake, install, logs } = await setup(t, () => ({
+    'claude plugin marketplace list --json': '[]',
+    'claude plugin list --json': '[]',
+    'pi list --no-approve': 'No packages installed.',
+  }))
+
+  await install(['claude', 'pi'], true)
+
+  assert.deepEqual(fake.calls, [
+    'claude plugin marketplace list --json',
+    'claude plugin list --json',
+    'pi list --no-approve',
+  ])
+  assert.deepEqual(
+    logs.filter((line) => line.startsWith('Would run: ')),
+    [
+      'Would run: claude plugin marketplace add fj/jxf-agent-plugins-index',
+      'Would run: claude plugin install alpha@jxf',
+      'Would run: pi install git:github.com/fj/jxf-agent-plugins-alpha-pi@v0.1.2',
+      'Would run: pi install git:github.com/fj/jxf-agent-plugins-beta-pi@v0.2.3',
+    ],
+  )
 })

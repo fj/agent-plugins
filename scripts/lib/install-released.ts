@@ -15,23 +15,37 @@ export type ReleasedContext = {
   dataDir: string
   run: Run
   log: (line: string) => void
+  dryRun?: boolean
+}
+
+const isReadOnlyCommand = (command: string, args: string[]) =>
+  (command === 'pi' && args[0] === 'list') ||
+  (command === 'claude' && args[0] === 'plugin' && (args[1] === 'list' || (args[1] === 'marketplace' && args[2] === 'list')))
+
+function dryRunWrapper(run: Run, log: (line: string) => void): Run {
+  return (command, args, options) => {
+    if (isReadOnlyCommand(command, args)) return run(command, args, options)
+    log(`Would run: ${command} ${args.join(' ')}`)
+    return ''
+  }
 }
 
 export async function installReleased(ctx: ReleasedContext, harnesses: Harness[]): Promise<void> {
   prepareIndex(ctx.indexDir, ctx.indexUrl, ctx.log)
   const releases = await readReleases(ctx.indexDir)
-  for (const harness of harnesses) INSTALLERS[harness](ctx, releases)
+  const effective = ctx.dryRun ? { ...ctx, run: dryRunWrapper(ctx.run, ctx.log) } : ctx
+  for (const harness of harnesses) INSTALLERS[harness](effective, releases)
 }
 
 const released = (releases: Releases, harness: Harness) =>
   Object.entries(releases).flatMap(([name, plugin]) => (plugin[harness] ? [{ name, version: plugin[harness].version }] : []))
 
 const INSTALLERS: Record<Harness, (ctx: ReleasedContext, releases: Releases) => void> = {
-  claude: ({ owner, run, log }, releases) => {
+  claude: ({ owner, run, log, dryRun }, releases) => {
     const repo = `${owner}/${INDEX_REPO}`
     ensureMarketplace(run, RELEASED_MARKETPLACE, repo, (m) => m.source === 'github' && m.repo === repo)
     switchPlugins(run, released(releases, 'claude').map(({ name }) => name), LOCAL_MARKETPLACE, RELEASED_MARKETPLACE)
-    log('Run /reload-plugins in Claude Code to load the released versions.')
+    if (!dryRun) log('Run /reload-plugins in Claude Code to load the released versions.')
   },
   pi: ({ owner, dataDir, run }, releases) => {
     const packages = listPiPackages(run)
