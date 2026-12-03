@@ -53,7 +53,7 @@ export function drawBand(on: On): void {
     const drawn = await next(e)
 
     return (
-      <Box key={BAND_KEY} width={e.props.bodyColumns} flexDirection="column">
+      <Box key={BAND_KEY} flexGrow={1} flexDirection="column">
         <Box>{drawn}</Box>
         <Box justifyContent="flex-end">{shown}</Box>
       </Box>
