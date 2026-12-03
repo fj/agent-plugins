@@ -7,12 +7,12 @@ Harness-agnostic sources for my agent plugins. Releases go to [jxf-agent-plugins
 ```sh
 pnpm test                                   # test the tools
 pnpm run release -- <claude|pi> <plugin>    # release one plugin
-pnpm run release:all -- <claude|pi>         # release all plugins
+pnpm run release:all -- [claude|pi ...]     # release all plugins (default: all harnesses)
+pnpm run install:all -- [claude|pi ...]     # install released builds (default: all harnesses)
 pnpm run deploy:local                       # install local builds
-pnpm run install:released                   # install released builds
 ```
 
-Add `--dry-run` to a release to build without publishing.
+Add `--dry-run` to `release`, `release:all`, or `install:all` to preview without publishing or modifying installs.
 
 ## Requirements
 

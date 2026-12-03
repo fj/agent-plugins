@@ -323,3 +323,23 @@ test('a release needs a clean index', async (t) => {
   await changeAlpha()
   await assert.rejects(release('claude'), /index has uncommitted changes/)
 })
+
+test('reportReleaseAll releases every plugin across multiple harnesses', async (t) => {
+  const { ctx, root, remote } = await setup(t)
+  await rm(join(root, 'broken'), { recursive: true })
+  commitAll(root, 'remove broken', SECOND_DATE)
+  const lines: string[] = []
+
+  const ok = await reportReleaseAll({ ...ctx, log: (line) => lines.push(line) }, ['claude', 'pi'])
+
+  assert.equal(ok, true)
+  assert.deepEqual(lines.slice(lines.indexOf('\nSummary:')), [
+    '\nSummary:',
+    `  alpha (claude): released ${FIRST}`,
+    `  alpha (pi): released ${FIRST}`,
+    `  pionly (pi): released ${FIRST}`,
+  ])
+  assert.equal(existsSync(remote('jxf-agent-plugins-alpha-claude')), true)
+  assert.equal(existsSync(remote('jxf-agent-plugins-alpha-pi')), true)
+  assert.equal(existsSync(remote('jxf-agent-plugins-pionly-pi')), true)
+})
