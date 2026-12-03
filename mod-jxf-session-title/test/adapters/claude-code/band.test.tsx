@@ -16,10 +16,15 @@ test('the title sits right-aligned below the others, just above the prompt', asy
   const w = world(on, { files: { [SIDECAR]: sidecar('Fix auth refresh') } })
   await startSession($)
   const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', component: 'AbovePrompt', props: BAND })
-  const band = await ui.find({ key: 'session-title' })
+  const band = (await ui.find({ key: 'session-title' })) as
+    | { props?: Record<string, unknown>; children?: readonly { props?: Record<string, unknown>; children?: readonly unknown[] }[] }
+    | undefined
 
-  expect(band?.props).toMatchObject({ width: BAND.bodyColumns, flexDirection: 'column' })
-  expect(shownText(await ui.drawn())).toBe(`AbovePrompt ${ENGINE_TEXT}Fix auth refresh`)
+  expect(band?.props).toMatchObject({ flexGrow: 1, flexDirection: 'column' })
+  expect(band?.props).not.toHaveProperty('width')
+  expect(band?.children?.[0]?.children).toEqual([expect.objectContaining({ type: 'engine' })])
+  expect(band?.children?.[1]?.props).toMatchObject({ justifyContent: 'flex-end' })
+  expect(shownText(band?.children?.[1])).toBe('Fix auth refresh')
   expect(await ui.find({ type: 'Text', text: 'Fix auth refresh' })).toBeDefined()
 })
 
